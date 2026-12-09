@@ -212,7 +212,7 @@
   </svg>
   <div class="footer-inner">
     <div class="footer-brand">
-      <img class="footer-logo" src="assets/brand/logo.webp" alt="MASAÉ, premium incense sticks, rooted in nature" width="909" height="1132" loading="lazy">
+      <img class="footer-logo" src="assets/brand/logo.webp" alt="MASAÉ, artisanal fragrance house, rooted in nature" width="957" height="1138" loading="lazy">
       <p class="by">A brand by Awwadh International</p>
     </div>
     <nav class="footer-col" aria-label="Shop">
@@ -280,27 +280,49 @@
   MASAE.footerBorder();
 
   /* ---------- Razorpay "Buy now" ----------
-     Paste each product's Razorpay Payment Page / Payment Button link between the quotes. A product with a link
-     gets a "Buy now" button (and WhatsApp becomes "Ask on WhatsApp"); a product without one keeps "Order on
-     WhatsApp", so nothing on the page is ever broken. */
+     For each product paste ONE of these between the quotes:
+       - a Razorpay Payment Button id (looks like pl_XXXXXXXXXXXXXX): checkout opens as a pop-up on this page,
+         the customer never leaves masae.in; Razorpay creates and verifies the order on its own servers
+       - a Razorpay link (a Webstore product page, Payment Page or rzp.io link): opens in a new tab
+     Live setup: each product links to its page in the MASAÉ Razorpay Webstore (https://rzp.io/rzp/masae), where the
+     customer picks a quantity, enters their delivery address and pays by UPI, card, netbanking or wallet.
+     A product with nothing pasted keeps "Order on WhatsApp", so nothing on the page is ever broken. */
   var RAZORPAY = {
-    'Oud & Amber':   '',
-    'Tuberose':      '',
-    'Blanc Santal':  '',
-    'Velvet Rose':   '',
-    'Discovery Set': ''
+    'Oud & Amber':   'https://pages.razorpay.com/stores/masae/product/li_U9uLdwgOQfOjJ3',
+    'Tuberose':      'https://pages.razorpay.com/stores/masae/product/li_U9uLdwt3GZC6d1',
+    'Blanc Santal':  'https://pages.razorpay.com/stores/masae/product/li_U9uLdx5PcT8kDH',
+    'Velvet Rose':   'https://pages.razorpay.com/stores/masae/product/li_U9uLdxI4KTHcN6',
+    'Discovery Set': 'https://pages.razorpay.com/stores/masae/product/li_U9uLdxWx56vu63'
   };
+  var NOTE = 'Secure payment by Razorpay (UPI, cards, netbanking, wallets). All sales are final: see our <a href="refund-policy.html">Refund Policy</a> and <a href="terms.html">Terms</a>.';
   document.querySelectorAll('.card').forEach(function (card) {
-    var name = card.querySelector('h2').textContent.trim(), link = RAZORPAY[name];
-    if (!link) return;
+    var name = card.querySelector('h2').textContent.trim(), ref = (RAZORPAY[name] || '').trim();
+    if (!ref) return;
     var actions = card.querySelector('.actions'), wa = actions.querySelector('a');
-    var buy = document.createElement('a');
-    buy.className = 'btn btn-solid'; buy.href = link; buy.target = '_blank'; buy.rel = 'noopener'; buy.textContent = 'Buy now';
+    var isButtonId = /^pl_[A-Za-z0-9]+$/.test(ref);
+    var buy;
+    if (isButtonId) {
+      /* Razorpay's own script builds the pop-up checkout inside a hidden form; our styled button presses it */
+      var form = document.createElement('form');
+      form.hidden = true;
+      var sc = document.createElement('script');
+      sc.src = 'https://checkout.razorpay.com/v1/payment-button.js';
+      sc.async = true; sc.setAttribute('data-payment_button_id', ref);
+      form.appendChild(sc); actions.appendChild(form);
+      buy = document.createElement('button'); buy.type = 'button';
+      buy.addEventListener('click', function () {
+        var rb = form.querySelector('button, input[type=submit]');
+        if (rb) rb.click();
+        else window.open('https://razorpay.com/payment-button/' + ref + '/view', '_blank', 'noopener');
+      });
+    } else {
+      buy = document.createElement('a'); buy.href = ref; buy.target = '_blank'; buy.rel = 'noopener';
+    }
+    buy.className = 'btn btn-solid'; buy.textContent = 'Buy now';
     actions.insertBefore(buy, wa);
     wa.textContent = 'Ask on WhatsApp';
     var note = document.createElement('p');
-    note.className = 'buy-note';
-    note.innerHTML = 'Secure payment by Razorpay. All sales are final: see our <a href="refund-policy.html">Refund Policy</a> and <a href="terms.html">Terms</a>.';
+    note.className = 'buy-note'; note.innerHTML = NOTE;
     actions.appendChild(note);
   });
 
