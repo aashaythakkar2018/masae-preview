@@ -180,8 +180,8 @@
     <article class="card card-set" data-reveal="0.24">
       <div class="card-media" id="setMedia">
         <img class="is-on" src="assets/products/set/pack-of-four-1.webp" alt="All four MASAÉ packs laid out together with a burning incense stick, rose petals, jasmine, sandalwood and amber" loading="lazy">
-        <img src="assets/products/set/pack-of-four-2.webp" alt="The four MASAÉ packs standing on a stone ledge in a palace courtyard" loading="lazy">
-        <img src="assets/products/set/pack-of-four-3.webp" alt="Three MASAÉ packs standing on stone steps with the Tuberose pack resting in front" loading="lazy">
+        <img src="assets/products/set/pack-of-four-2.webp" alt="The four MASAÉ packs standing on a stone ledge in a palace courtyard" fetchpriority="low">
+        <img src="assets/products/set/pack-of-four-3.webp" alt="Three MASAÉ packs standing on stone steps with the Tuberose pack resting in front" fetchpriority="low">
         <span class="set-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span>
       </div>
       <div class="card-body">
@@ -336,10 +336,25 @@
     card.addEventListener('mouseleave', function () { paused = false; });
     card.addEventListener('focusin', function () { paused = true; });
     card.addEventListener('focusout', function () { paused = false; });
+    var ok = function (im) { return im.complete && im.naturalWidth > 0; };
+    imgs.forEach(function (im) {
+      /* one quiet retry if a photograph fails to arrive (patchy mobile data) */
+      im.addEventListener('error', function () {
+        if (im.dataset.retried) return;
+        im.dataset.retried = '1';
+        setTimeout(function () { im.src = im.getAttribute('src').split('?')[0] + '?r=' + Date.now(); }, 1200);
+      });
+    });
     setInterval(function () {
       if (paused || document.hidden) return;
+      var n = i;
+      for (var k = 1; k <= imgs.length; k++) {
+        var c = (i + k) % imgs.length;
+        if (ok(imgs[c])) { n = c; break; }
+      }
+      if (n === i) return;
       imgs[i].classList.remove('is-on'); dots[i].classList.remove('is-on');
-      i = (i + 1) % imgs.length;
+      i = n;
       imgs[i].classList.add('is-on'); dots[i].classList.add('is-on');
     }, 4800);
   }
